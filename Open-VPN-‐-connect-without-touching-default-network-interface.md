@@ -1,32 +1,52 @@
-# Open VPN
+# OpenVPN - connect without touching default network interface
 
-**OpenVPN is a powerful open-source VPN solution that creates secure point-to-point or site-to-site connections. One of its key features is the ability to mask your real IP address, enhancing online privacy and helping users bypass geo restrictions or censorship by routing traffic through encrypted tunnels.**
+**OpenVPN is a powerful open-source VPN solution that enables secure point-to-point or site-to-site connections. One of its key features is the ability to mask your real IP address, enhancing online privacy and helping users bypass geo-restrictions or censorship by routing traffic through encrypted tunnels.**
 
-By default, when you connect using `.ovpn` config file. The client will do a **Default Gateway Redirection (or 'Route Injection' / 'Route Push' in Open VPN context)** phase.So, your internet network traffic will temporary go through TUNNEL to go outside.
+By default, when you connect using a `.ovpn` configuration file, the client performs a phase known as **Default Gateway Redirection** (also referred to as **Route Injection** or **Route Push** in the OpenVPN context). During this phase, your internet traffic is temporarily routed through the encrypted VPN tunnel.
 
-Here is how you can connect to remote VPN without changing default network traffic.
+### Connect to OpenVPN without redirecting default internet traffic
 
+If you want to connect to the remote VPN server **without changing your default gateway or internet traffic**, follow the steps below:
 
-1. Add `route-nopull` to config file.
-- This prevent client doing `route push`. Please note: after `route-nopull` config line, no route config command allowed, If you still put a `route` or `push` command - `Options error: option 'route' cannot be used in this context` will appear in log file.
+---
 
+### 1. Add `route-nopull` to the config file
 
-**Assume your config file named `myconfig.ovpn`**
+This option prevents the client from applying any route settings pushed by the server.
+
+> ⚠️ Note: Once `route-nopull` is set, **no further `route` or `push` directives are allowed** in the config. Otherwise, you will encounter an error like:
+> `Options error: option 'route' cannot be used in this context`
+
+**Assuming your config file is named `myconfig.ovpn`:**
+
 ```bash
 grep -q "route-nopull" myconfig.ovpn || echo "route-nopull" >> myconfig.ovpn
 ```
 
-2. Doing connect with client as nomarlly
+---
+
+### 2. Connect to the VPN as usual
 
 ```bash
 openvpn --config myconfig.ovpn
 ```
 
-3. Test connections
+---
+
+### 3. Verify the connection
 
 ```bash
-# this should showing your internet network public IP.
+# Display the routing table
+ip route show
+
+# On Windows, use:
+# route PRINT
+
+# Identify the VPN interface (usually 'tun0')
+
+# Check public IP over the default interface
 curl api4.ipify.org
-# this should be remote OpenVPN IP
-curl api4.ipify.org
+
+# Check public IP over the VPN tunnel
+curl --interface tun0 api4.ipify.org
 ```
